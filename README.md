@@ -46,5 +46,29 @@ The goal is to create a clean, modern desktop-style web application that makes h
 
 ## Status
 
-🚧 Planning / Research Phase
+🚧 In Development Phase
+
+### Completed
+
+- ✅ React + Vite frontend scaffolding
+- ✅ Multi-page UI layout (Server, Options, Console, Players & Backups, Connect2Me)
+- ✅ Server overview page with live stats (RAM, CPU, players, uptime)
+- ✅ Options page with collapsible world settings and server properties
+- ✅ Console page with live output and log viewer
+- ✅ Players page showing online/AFK players with ping
+- ✅ Backups page with backup history and timestamps
+- ✅ Connect2Me page with port-forwarding instructions
+- ✅ Dark theme UI with responsive design
+- ✅ Sidebar navigation and server selector
+
+### In Progress
+
+- 🔄 Backend API setup (FastAPI, Python)
+- 🔄 Database schema for server configurations
+- 🔄 Server process management (start/stop/restart)
+- 🔄 Live console integration and log streaming
+- 🔄 Player tracking and monitoring
+- 🔄 Backup system implementation
+- 🔄 Server installation workflows
+- 🔄 World and modpack import functionality
 
