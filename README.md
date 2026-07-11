@@ -66,9 +66,9 @@ The goal is to create a clean, modern desktop-style web application that makes h
 - 🔄 Backend API setup (FastAPI, Python)
 - 🔄 Database schema for server configurations
 - 🔄 Server process management (start/stop/restart)
+- 🔄 Server installation workflows (Vanilla, Paper, Fabric, Forge, etc.)
+- 🔄 World and modpack import functionality
 - 🔄 Live console integration and log streaming
 - 🔄 Player tracking and monitoring
 - 🔄 Backup system implementation
-- 🔄 Server installation workflows
-- 🔄 World and modpack import functionality
 
