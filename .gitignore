@@ -1,0 +1,9 @@
+backend/.venv/
+__pycache__/
+*.pyc
+data/
+servers/
+backups/
+downloads/
+logs/
+temp/

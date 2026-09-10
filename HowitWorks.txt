@@ -1,0 +1,167 @@
+HOW LANHUBHELPER / J-KA1CRAFTMANAGER WORKS
+
+Start here
+==========
+This app creates a vanilla Minecraft Java server from a version you choose.
+You do not supply a world. Minecraft generates a fresh one when you start it.
+Modded folder conversion and existing world imports are future features.
+
+The app has three parts:
+1. Frontend: the screens, fields, and buttons you see in your browser.
+2. Backend: a Python program that handles files, downloads, and server control.
+3. Minecraft: a separate Java program that runs the world and handles players.
+
+The frontend and backend run on your computer. Using a browser does not mean
+the app is hosted online. localhost and 127.0.0.1 both refer to your own PC.
+Internet is needed to download version information and Minecraft server files.
+
+A good order for reading the code
+================================
+1. frontend/src/CreateServer.jsx
+2. backend/main.py
+3. backend/installer.py
+4. backend/manager.py
+5. frontend/src/App.jsx
+
+Do not try to understand every line at once. Follow one button from its screen,
+to its API request, to its Python function, then back to the screen.
+
+File map
+========
+frontend/src/main.jsx
+  Starts React and puts App into the web page.
+
+frontend/src/App.jsx
+  The main screen layout and navigation. Holds the latest server information.
+  Sends requests when you click Start, Stop, Restart, Save setup, or Accept EULA.
+  Receives live updates and displays the console, status, and process statistics.
+  Includes the EULA agreement checkbox. It starts unchecked.
+
+frontend/src/CreateServer.jsx
+  The vanilla creation form and requirements checklist.
+  Loads release names from the backend. Stores the fields you are editing.
+  Check requirements requests real checks; it does not merely check whether
+  boxes are filled in. Green boxed checkmarks mean passed, pink Xs mean failed,
+  and gray dashes mean not checked. Editing a field clears old check results.
+  Create server is enabled after all checks pass.
+
+frontend/src/App.css and frontend/src/index.css
+  Control appearance: colors, spacing, panels, buttons, responsive layout,
+  and the boxed requirement indicators.
+
+frontend/vite.config.js
+  Configures the frontend development server. Requests starting with /api are
+  forwarded to the Python backend. The browser can use one local address.
+
+backend/main.py
+  The API: named addresses that the frontend calls.
+  GET /api/versions: released Minecraft versions and the default folder.
+  POST /api/requirements: check version, Java, folder, and memory.
+  POST /api/create: create and register a vanilla server.
+  POST /api/eula: record the user's explicit agreement for this server.
+  PUT /api/settings: save an existing server setup.
+  POST /api/server/start, stop, or restart: control Minecraft.
+  GET /api/status: one current status snapshot.
+  GET /api/events: keep sending live status and console snapshots.
+  It also rejects nonlocal browser origins and serializes server-changing
+  operations so two requests cannot create/start/restart at the same time.
+
+backend/installer.py
+  Gets Mojang's official version manifest, which is an index of releases.
+  Looks up the selected release's server download and required Java version.
+  Runs java -version to see what is installed; does not install Java itself.
+  Checks the destination is a new folder and memory does not exceed physical RAM.
+  Downloads to a temporary .part file and verifies the size and SHA-1 hash.
+  A hash is a fingerprint of file contents. Matching Mojang's published
+  fingerprint helps detect an incomplete or corrupted download.
+  After verification, names the file server.jar and writes eula=false.
+  Saves the new configuration through the manager. Does not launch Minecraft.
+  Removes this attempt's generated files if creation fails; existing folders
+  are rejected rather than overwritten.
+
+backend/manager.py
+  Settings describes saved fields: name, folder, JAR, Java, memory, and version.
+  Manager owns the Minecraft process and its input/output pipes.
+  A process is simply a running program. A pipe lets Python read Minecraft's
+  output or send Minecraft a command, such as stop.
+  A background reader watches console output while the API stays responsive.
+  Minecraft's ready message changes Starting to Running.
+  The manager stores the latest 1,000 console lines and reads process statistics.
+  It saves configuration in data/server.json, not in a database.
+
+backend/tests/
+  Automated checks that exercise success and failure cases.
+  fake_server.py is a tiny test program that prints a ready message and writes
+  a dummy save marker when stopped. It is not Minecraft and creates no world.
+  Installer tests use dummy download bytes and fake metadata.
+
+run.py and start.ps1
+  Start the local frontend and backend together. run.py uses Node for Vite and
+  Python for the API. The PowerShell script is a convenient wrapper.
+  Normal Ctrl+C shutdown asks Minecraft to save and exit before the app closes.
+
+backend/requirements.txt and frontend/package.json
+  Lists of libraries the project needs. They are dependency declarations,
+  not the on-screen Minecraft requirements checklist.
+
+.gitignore
+  Keeps downloaded servers, machine-specific settings, environments, and
+  generated files out of Git. Git stores the app's source, not your worlds.
+
+What happens when you click Create server?
+=========================================
+1. React has your chosen version, folder, name, memory, and Java path in state.
+   State means values the interface remembers while it is open.
+2. After the requirements check passes, the button sends JSON to /api/create.
+   JSON is structured text that both JavaScript and Python can understand.
+3. FastAPI validates the request and prevents conflicting server operations.
+4. Installer checks the release, Java, memory, and destination again.
+5. It downloads the official server JAR, reports progress, and verifies it.
+6. It writes eula=false and saves the new setup.
+7. The frontend receives the result and shows the EULA step.
+8. You read the terms. If you agree, check the box and click Accept EULA.
+   That separate request writes eula=true for this server. It is not automatic.
+9. Nothing is running yet. You choose when to click Start.
+
+What happens when you click Start?
+=================================
+1. App.jsx sends a POST request to /api/server/start.
+2. main.py asks Manager.start() to launch the configured Java program.
+3. For app-created servers, Java and EULA acceptance are checked again.
+4. Java runs server.jar with the chosen memory limit in the server folder.
+5. Minecraft creates its configuration/world as needed and prints progress.
+6. The reader captures output. /api/events sends updates to the browser.
+7. Minecraft reports ready, and the dashboard changes to Running.
+
+What happens when you click Stop or Restart?
+===========================================
+Stop writes the word stop to Minecraft's input. Minecraft saves the world and
+exits. The app waits for the process to finish instead of abruptly killing it.
+Restart requests Stop and waits for a clean exit before launching again.
+If stopping takes more than 90 seconds, restart is cancelled; Minecraft is not
+force-killed. Check the console and let it finish saving.
+Closing the browser does not stop Minecraft. Keep the launcher terminal open.
+
+Important limits of this version
+===============================
+- One server setup is active at a time. Creating another switches the saved
+  setup but keeps the old folder. There is no multi-server selector yet.
+- The release picker is vanilla only. Not every very old release has an
+  official server download; the requirements check explains that case.
+- Newer Java may pass the minimum-version check but can still behave differently.
+  The release's recommended major version is shown when it differs.
+- Java is not installed automatically.
+- A checklist result is a preflight, not a guarantee that disk permissions,
+  free memory, or the network will remain unchanged until creation.
+- No player administration, backups, mod filtering, or world import yet.
+- No router or firewall changes are made. Campus networking is separate from
+  local creation and control. You need Minecraft to join and test gameplay.
+- This milestone has code and simulated-process tests, not a completed real
+  Minecraft gameplay test. No Minecraft world was launched during this update.
+
+Moving to your main PC
+======================
+Pull/clone the Git repository, install the dependencies described in README.md,
+and launch the app. Your Python environment, node_modules, data/server.json,
+and generated servers do not come through Git. Configure paths for the main PC.
+The default server parent folder is created when the backend starts.
